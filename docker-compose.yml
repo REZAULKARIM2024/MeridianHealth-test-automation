@@ -28,6 +28,7 @@ services:
       DB_PORT: "3306"
       DB_USER: meridian
       DB_PASSWORD: meridian_dev_pw
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"   # local only: no TLS on this network
       DB_NAME: meridian_health
       JWT_SECRET: docker_dev_secret_not_for_production
       PORT: "4000"
@@ -45,7 +46,7 @@ services:
     depends_on:
       - api
     ports:
-      - "5173:80"
+      - "5173:8080"
 
 volumes:
   dbdata:

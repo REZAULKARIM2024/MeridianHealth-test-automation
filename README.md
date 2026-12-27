@@ -193,6 +193,7 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=meridian
 DB_PASSWORD=meridian_dev_pw
+DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
 DB_NAME=meridian_health
 JWT_SECRET=change_this_to_a_long_random_string
 PORT=4000

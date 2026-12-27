@@ -7,6 +7,8 @@ export const pool = mysql.createPool({
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "",
+  // MySQL 8 without TLS: off unless opted in, for local and CI databases only.
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true",
   database: process.env.DB_NAME || "meridian_health",
   waitForConnections: true,
   connectionLimit: 20,
