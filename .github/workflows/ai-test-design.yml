@@ -15,16 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Check out the agent (pinned commit)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: REZAULKARIM2024/qa-test-case-agent
           ref: 7439857f0847ee0d9b220b0c5e86e67e5a55d6c2
           path: agent
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -48,7 +48,7 @@ jobs:
             rm -rf agent/output
           done
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ai-draft-test-cases
           path: drafts/
