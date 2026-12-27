@@ -8,7 +8,7 @@ Security checks run on every push to `main`, every pull request, and weekly.
 | Secrets | Gitleaks | Keys and tokens in the branch history | Yes |
 | Dependencies | npm audit | Packages with known vulnerabilities | Yes, on high or critical |
 | Dockerfiles | Trivy config | Unsafe settings such as running as root | Yes, on HIGH or CRITICAL |
-| Images | Trivy image | Vulnerable packages inside the images | Report only |
+| Images | Trivy image | Vulnerable packages inside the images | Yes, on HIGH or CRITICAL with a fix |
 | Running app | OWASP ZAP (`security.yml`) | Missing headers and similar issues | Report only |
 
 Dependabot opens weekly update pull requests for npm, Docker, and GitHub Actions.
@@ -25,6 +25,18 @@ Dependabot opens weekly update pull requests for npm, Docker, and GitHub Actions
 
 All 123 Playwright tests passed on Chromium after the package updates, run locally
 against MySQL 8.0.
+
+## Image scan
+
+The first image scan found 58 HIGH or CRITICAL entries, even though `npm audit` reported 0.
+`npm audit` checks only the app's own packages. An image also holds Alpine and npm itself.
+
+| Image | Found | Source | Fix |
+|---|---|---|---|
+| API | 25 | 22 in the `tar` package inside npm, 3 in Alpine packages | Remove npm after install, `apk upgrade` |
+| Web | 33 (1 critical, in `brotli-libs`) | Alpine packages | `apk upgrade` |
+
+The scan now blocks a merge on any HIGH or CRITICAL entry that has a fix.
 
 ## What changed
 
