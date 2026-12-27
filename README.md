@@ -1,4 +1,4 @@
-# Meridian Health — Full-Stack QA Automation Portfolio
+# Meridian Health — QA Automation & DevSecOps Portfolio
 
 A complete healthcare demo application — React frontend, Express/MySQL backend — paired
 with a from-scratch Playwright automation suite covering signup/login, telehealth
@@ -19,10 +19,15 @@ root-caused, and either fixed with a regression test or documented along the way
 ![Allure](https://img.shields.io/badge/Reporting-Allure-FF6C37)
 ![Cypress](https://img.shields.io/badge/Also%20includes-Cypress%20example-17202C?logo=cypress&logoColor=white)
 [![CI](https://github.com/REZAULKARIM2024/MeridianHealth-test-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/REZAULKARIM2024/MeridianHealth-test-automation/actions/workflows/ci.yml)
+[![DevSecOps](https://github.com/REZAULKARIM2024/MeridianHealth-test-automation/actions/workflows/devsecops.yml/badge.svg)](https://github.com/REZAULKARIM2024/MeridianHealth-test-automation/actions/workflows/devsecops.yml)
 ![Browsers](https://img.shields.io/badge/CI%20browsers-Chromium%20%7C%20Firefox%20%7C%20WebKit-2EAD33?logo=playwright&logoColor=white)
 [![Allure report](https://img.shields.io/badge/Allure-live%20report-FF6C37)](https://rezaulkarim2024.github.io/MeridianHealth-test-automation/)
 ![Status](https://img.shields.io/badge/Status-Active%20Development-brightgreen)
 ![License](https://img.shields.io/badge/License-Demo%2FPortfolio-lightgrey)
+
+**Security results:** a DevSecOps pipeline checks every pull request. It took vulnerable npm
+packages from **12 to 0**, and HIGH or CRITICAL container findings that have a fix from
+**58 to 0**. See [DevSecOps Pipeline](#devsecops-pipeline).
 
 **A 30-second look at the app** — signing up, booking a doctor's appointment, adding a
 prescription item to the pharmacy cart, and getting matched to a clinical trial, live:
@@ -47,6 +52,7 @@ prescription item to the pharmacy cart, and getting matched to a clinical trial,
 - [Test Reporting (Allure)](#test-reporting-allure)
 - [CI/CD Pipeline](#cicd-pipeline)
 - [Cross-Browser CI Matrix](#cross-browser-ci-matrix)
+- [DevSecOps Pipeline](#devsecops-pipeline)
 - [Selenium + Playwright](#selenium--playwright)
 - [Performance Smoke (k6)](#performance-smoke-k6)
 - [Docker Compose & Security Scan](#docker-compose--security-scan)
@@ -148,6 +154,7 @@ flowchart TB
 | E2E Tests | Playwright (TypeScript), Page Object Model |
 | Test Reporting | Allure (`allure-playwright`) |
 | Performance | k6 smoke test with SLO thresholds (nightly + on every push) |
+| DevSecOps | Semgrep, Gitleaks, npm audit, and Trivy in CI; Dependabot for updates |
 | Security | `helmet` response headers on the API, nginx security headers on the SPA, OWASP ZAP baseline scan in CI |
 | Containers | Docker Compose full stack (MySQL 8 + Express API + nginx-served SPA) |
 | CI/CD | GitHub Actions — MySQL service container, cross-browser matrix (Chromium / Firefox / WebKit), Allure + Playwright HTML reports (with traces) published to GitHub Pages |
@@ -156,7 +163,7 @@ flowchart TB
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20+ and npm
 - MySQL 8.x running locally (or reachable over the network)
 - A modern browser (Playwright installs its own Chromium/Firefox/WebKit binaries)
 
@@ -280,7 +287,10 @@ meridian-tests/
   vite.config.js             dev + preview proxy: /api -> localhost:4000
   .github/workflows/ci.yml   GitHub Actions pipeline (Chromium/Firefox/WebKit matrix)
   .github/workflows/perf.yml k6 performance smoke with SLOs
+  .github/workflows/devsecops.yml           Semgrep, Gitleaks, npm audit, Trivy
   .github/workflows/security.yml            Docker Compose stack + OWASP ZAP baseline scan
+  .github/dependabot.yml                    weekly dependency update pull requests
+  docs/DEVSECOPS.md                         scan results and accepted findings
   .github/workflows/ai-test-design.yml      manual workflow: qa-test-case-agent draft test cases
   perf/                      k6 script + SLO documentation
   ai-test-design/            user stories + notes on AI-assisted test design
@@ -308,7 +318,7 @@ meridian-tests/
 
 ```bash
 npm run test:e2e -- --project=chromium   # one browser (fastest)
-npm run test:e2e:cross                    # Chromium + Firefox + WebKit
+npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 
 This runs the `pretest:e2e` hook first (`vite build`), so tests run against a real
@@ -374,7 +384,7 @@ CI generates and uploads this same report as a build artifact on every push — 
 
 ## CI/CD Pipeline
 
-Two workflows run on every push/PR to `main`:
+Four workflows run on every push/PR to `main`:
 
 **`ci.yml` - end-to-end tests, as a Chromium / Firefox / WebKit matrix.** Each browser is
 its own parallel job (`fail-fast: false`):
@@ -397,6 +407,12 @@ with the per-browser Playwright reports, to GitHub Pages - see
 **`perf.yml` - k6 performance smoke with SLOs**, also nightly - see
 [Performance Smoke (k6)](#performance-smoke-k6).
 
+**`devsecops.yml` - code, secret, dependency, and container scans**, also weekly - see
+[DevSecOps Pipeline](#devsecops-pipeline).
+
+**`security.yml` - the full Docker stack plus an OWASP ZAP scan**, also weekly - see
+[Docker Compose & Security Scan](#docker-compose--security-scan).
+
 The badge at the top of this README reflects the latest run. A full CI run — including
 spinning up MySQL from scratch — currently completes in about 3–4 minutes (all three browsers in parallel), compared to
 highly variable (1.5 minutes to over an hour) local run times on some Windows machines,
@@ -418,10 +434,41 @@ Playwright HTML report (traces on first retry) plus raw Allure results. A final
 
 Published to GitHub Pages from `main` only (one-time setup: Settings -> Pages -> Source:
 **Deploy from a branch** -> `gh-pages` / root). Every run also writes these links to its
-job summary. Locally: `npm run test:e2e:cross`.
+job summary. Locally: `npm run test:e2e -- --project=chromium --project=firefox --project=webkit`.
 
 The mobile projects emulate a phone viewport, touch input and user agent; they are **not real devices**.
 XDV-02 (desktop layout wider than 800 px) is skipped on them because a phone viewport cannot show it.
+
+## DevSecOps Pipeline
+
+`.github/workflows/devsecops.yml` runs on every push and pull request to `main`, and weekly.
+
+| Check | Tool | Fails when it finds |
+|---|---|---|
+| Code | Semgrep | An ERROR-level rule match |
+| Secrets | Gitleaks | A key or token anywhere in the branch history |
+| Dependencies | npm audit | A high or critical advisory |
+| Dockerfiles | Trivy | A HIGH or CRITICAL unsafe setting, such as running as root |
+| Container images | Trivy | A HIGH or CRITICAL vulnerability that has a fix |
+
+| Result | Before | After |
+|---|---|---|
+| Vulnerable npm packages | 12 | 0 |
+| HIGH or CRITICAL image findings with a fix | 58 | 0 |
+| HIGH Dockerfile findings | 2 | 0 |
+
+Three things this work showed:
+
+- **A clean `npm audit` is not a clean image.** It reported 0 while the images still held 58
+  findings, in Alpine packages and in npm itself. Updating Alpine and removing npm from the
+  running API image cleared them.
+- **A security update can break the app.** The patched `mysql2` stopped logging in to MySQL 8
+  without TLS. The browser tests failed on the pull request, so the problem never reached `main`.
+- **Not every update should be merged.** Dependabot opened nine pull requests. Five were merged.
+  Three failed to install or build, and one brought no benefit, so those four were closed.
+
+Both containers run as non-root users. Accepted findings, with reasons, are in
+[docs/DEVSECOPS.md](docs/DEVSECOPS.md).
 
 ## Performance Smoke (k6)
 
