@@ -45,7 +45,7 @@ services:
     depends_on:
       - api
     ports:
-      - "5173:80"
+      - "5173:8080"
 
 volumes:
   dbdata:
