@@ -73,6 +73,7 @@ jobs:
           DB_PORT=3306
           DB_USER=meridian
           DB_PASSWORD=meridian_dev_pw
+          DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
           DB_NAME=meridian_health
           JWT_SECRET=ci_test_secret_not_for_production_use
           PORT=4000

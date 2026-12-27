@@ -24,7 +24,7 @@ Dependabot opens weekly update pull requests for npm, Docker, and GitHub Actions
 | Secrets in the `main` history | 0 | 0 |
 
 All 123 Playwright tests passed on Chromium after the package updates, run locally
-against MariaDB 10.11. CI runs them against MySQL 8.
+against MySQL 8.0.
 
 ## What changed
 
@@ -33,8 +33,13 @@ against MariaDB 10.11. CI runs them against MySQL 8.
 - **Containers:** both now run as a non-root user. nginx listens on 8080 inside the container; the site is still at `localhost:5173`.
 - **Lockfile:** back in sync, so the web image uses `npm ci` for repeatable installs.
 
+- **Database login:** the new `mysql2` refuses to log in to MySQL 8 without TLS by default.
+  `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` turns this on for local and CI databases only.
+
 ## Reviewed and accepted
 
+- **`DB_ALLOW_PUBLIC_KEY_RETRIEVAL`:** without TLS, someone on the network path could recover the
+  database password. Acceptable on one machine or a private Docker network. Use TLS anywhere else.
 - **`server/src/db.js`, possible SQL injection:** the helper passes SQL and values separately to `mysql2`. Every route was checked and uses placeholders for user input.
 - **`nginx.conf`, `$host` in the proxy header:** the API does not build links or make access decisions from the Host header.
 - **Tokens on `gh-pages`:** test reports contain seven-day tokens for made-up users on a local test server.

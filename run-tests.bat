@@ -26,6 +26,7 @@ if not exist "server\.env" (
     echo DB_PORT=3306
     echo DB_USER=meridian
     echo DB_PASSWORD=meridian_dev_pw
+    echo DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true
     echo DB_NAME=meridian_health
     echo JWT_SECRET=meridian_local_dev_secret_change_if_shared
     echo PORT=4000
