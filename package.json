@@ -30,7 +30,7 @@
     "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^4.3.1",
     "allure-commandline": "^2.29.0",
-    "allure-playwright": "^2.15.1",
+    "allure-playwright": "^3.16.0",
     "autoprefixer": "^10.7.1",
     "concurrently": "^9.0.1",
     "postcss": "^8.5.35",
