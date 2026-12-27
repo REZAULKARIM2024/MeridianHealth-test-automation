@@ -1,6 +1,6 @@
 name: DevSecOps
 
-# Four checks that block a merge, plus one report-only image scan.
+# Every check here blocks a merge.
 # The OWASP ZAP scan of the running app stays in security.yml.
 on:
   push:
@@ -104,17 +104,19 @@ jobs:
       - name: Dockerfile settings (HIGH and CRITICAL block)
         run: trivy config --severity HIGH,CRITICAL --exit-code 1 .
 
-      # Report-only until the first results have been reviewed.
-      # To make it block, change --exit-code 0 to 1.
-      - name: Build and scan the images
+      # Blocks only on problems that already have a fix. Both images are scanned
+      # before the step fails, so the report is always complete.
+      - name: Build and scan the images (HIGH and CRITICAL block)
         run: |
+          status=0
           docker build -t meridian-api ./server
           docker build -t meridian-web -f Dockerfile.web .
           for image in meridian-api meridian-web; do
             trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-              --exit-code 0 --output "trivy-${image}.txt" "$image"
+              --exit-code 1 --output "trivy-${image}.txt" "$image" || status=1
             cat "trivy-${image}.txt"
           done
+          exit "$status"
 
       - name: Upload image reports
         if: always()
